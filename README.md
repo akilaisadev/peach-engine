@@ -19,4 +19,5 @@ Downloads of Peach, a Chromium browser with a built-in ad blocker and an agent t
   [GNU GPL version 3](peach-block/LICENSE). It is not made or supported by the uBlock Origin project.
   `build.sh` fetches the original and `change.py` makes every change.
 - **`branding/`:** the Peach icon and branding files.
+- **`.github/workflows/build.yml`:** builds and tests the Windows and Mac versions. Peach's own source is not public.
 - **`CREDITS.md`:** the other projects Peach is built on.

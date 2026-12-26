@@ -1,0 +1,277 @@
+name: Build Peach
+
+# Started by hand, by the owners only. Builds and tests Peach for Windows and Mac on GitHub's free computers, then adds
+# the files to a release here. Nothing is published unless Windows and both Macs pass. Peach's own source is in a
+# private repo, read with a key that can only read (secret SOURCE_KEY). The update feed is not touched.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Peach version of the .deb (defaults to peach/version.txt)"
+        required: false
+        type: string
+      deb:
+        description: "Also make the .deb, from the released AppImage"
+        type: boolean
+        default: false
+      publish:
+        description: "Put the files in the public repo: test = marked as a test version, release = the normal download"
+        type: choice
+        options: [test, release, nothing]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: peach-packages
+
+jobs:
+  linux-deb:
+    name: Linux (.deb amd64)
+    if: inputs.deb # needs the AppImage of this version among the releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - name: Determine version
+        id: ver
+        run: |
+          V="${{ github.event.inputs.version }}"
+          [ -n "$V" ] || V="$(cat peach/version.txt)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y squashfs-tools dpkg-dev
+      - name: Download Peach AppImage release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          gh release download "v${V}" -R NVYLO-com/peach-browser -p "peach-browser-${V}-x86_64.AppImage" -D /tmp
+      - name: Build .deb package
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          chmod +x peach/make-deb.sh
+          peach/make-deb.sh "/tmp/peach-browser-${V}-x86_64.AppImage" "peach-browser-${V}-amd64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peach-linux-deb
+          path: peach-browser-*-amd64.deb
+          retention-days: 14
+
+  # What is the same on Windows and Mac: extensions, Peach Block with its lists, agent, launcher.
+  layer:
+    name: Peach parts
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+          submodules: true
+      - id: v
+        run: echo "version=$(cat peach/version.txt)" >> "$GITHUB_OUTPUT"
+      - run: python3 peach/desktop/build.py layer "$RUNNER_TEMP/layer"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layer
+          path: ${{ runner.temp }}/layer
+          include-hidden-files: true
+          retention-days: 3
+
+  windows-x64:
+    name: Windows (x64)
+    needs: layer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: layer
+          path: layer
+      - name: Start programs
+        run: |
+          V=$(tr -d '\r\n' < peach/version.txt); echo "V=$V" >> "$GITHUB_ENV"
+          mkdir start; cd peach/desktop
+          printf '#define VERSION_NUMBERS %s,0\n#define VERSION_TEXT "%s"\n' "${V//./,}" "$V" > version.h
+          windres start-win.rc -O coff -o start.o
+          gcc -Os -s -Wall -mwindows -static -DPEACH_APP start-win.c start.o -o ../../start/Peach.exe
+          gcc -Os -s -Wall -static start-win.c start.o -o ../../start/peach-mcp.exe
+      - name: Build Peach
+        run: python peach/desktop/build.py win layer start out
+      - name: Make the packages
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          mkdir dist
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$V" "/DSource=$(cygpath -w "$PWD/out/Peach Browser")" "/DOut=$(cygpath -w "$PWD/dist")" 'peach\desktop\setup.iss'
+          (cd out && 7z a -tzip -mx=5 "../dist/Peach-$V-windows-x64.zip" "Peach Browser" > /dev/null)
+          ls -l dist
+      - name: Agent test
+        timeout-minutes: 15
+        run: |
+          cp -r "out/Peach Browser/peach" "$RUNNER_TEMP/parts"
+          PEACH_PARTS="$(cygpath -w "$RUNNER_TEMP/parts")" PEACH_SHOTS="$(cygpath -w "$PWD/shots/agent-test")" \
+            "out/Peach Browser/peach/node.exe" peach/agent/test.js "$(cygpath -w "$PWD/out/Peach Browser/engine/chrome.exe")"
+      - name: Install it and use it
+        if: always()
+        timeout-minutes: 15
+        run: |
+          MSYS2_ARG_CONV_EXCL='*' "dist/Peach-Setup-$V-x64.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=
+          P="$(cygpath "$LOCALAPPDATA")/Programs/Peach Browser"
+          ls "$P" "$(cygpath "$APPDATA")/Microsoft/Windows/Start Menu/Programs/Peach Browser.lnk"
+          "$P/peach/node.exe" peach/desktop/test-package.js "$P/Peach.exe" "$P/peach" shots
+      - name: Uninstall
+        run: |
+          taskkill //F //IM chrome.exe //T || true
+          sleep 2
+          P="$(cygpath "$LOCALAPPDATA")/Programs/Peach Browser"
+          MSYS2_ARG_CONV_EXCL='*' "$P/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES
+          sleep 5
+          if [ -e "$P/Peach.exe" ]; then echo "Peach.exe is still there"; exit 1; fi
+          if MSYS2_ARG_CONV_EXCL='*' reg query 'HKCU\Software\Chromium\NativeMessagingHosts\com.peach.agent'; then echo "the registry key is still there"; exit 1; fi
+          ls "$(cygpath "$LOCALAPPDATA")/peach-engine/profile" > /dev/null # the user's data stays
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-windows-x64
+          path: shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: peach-windows-x64
+          path: dist
+          compression-level: 0
+          retention-days: 14
+
+  macos:
+    name: macOS (${{ matrix.arch }})
+    needs: layer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runs-on: macos-15
+          - arch: x64
+            runs-on: macos-15-intel
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    env:
+      APP: out/Peach Browser.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: akilaisadev/peach-engine-source
+          ref: peach
+          ssh-key: ${{ secrets.SOURCE_KEY }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: layer
+          path: layer
+      - name: Start program
+        run: |
+          echo "V=$(cat peach/version.txt)" >> "$GITHUB_ENV"
+          mkdir start
+          clang -Os -Wall -mmacosx-version-min=13.0 peach/desktop/start-mac.c -o "start/Peach Browser"
+      - name: Build Peach
+        run: python3 peach/desktop/build.py mac ${{ matrix.arch }} layer start out
+      - name: Make the package
+        run: |
+          mkdir dist dmg
+          ditto "$APP" "dmg/Peach Browser.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -quiet -volname "Peach Browser" -srcfolder dmg -format UDZO "dist/Peach-$V-macos-${{ matrix.arch }}.dmg"
+          rm -rf dmg; ls -l dist
+      - name: Agent test
+        timeout-minutes: 15
+        run: |
+          cp -R "$APP/Contents/Resources/peach" "$RUNNER_TEMP/parts" # it writes there, and the app must stay as it was signed
+          PEACH_PARTS="$RUNNER_TEMP/parts" PEACH_SHOTS="$PWD/shots/agent-test" PEACH_TEST_ARGS=--use-mock-keychain \
+            "$APP/Contents/Resources/peach/node" peach/agent/test.js "$PWD/$APP/Contents/MacOS/Chromium"
+      - name: Install it and use it
+        if: always()
+        timeout-minutes: 15
+        run: |
+          hdiutil attach -quiet -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "dist/Peach-$V-macos-${{ matrix.arch }}.dmg"
+          ditto "$RUNNER_TEMP/dmg/Peach Browser.app" "/Applications/Peach Browser.app"
+          hdiutil detach -quiet "$RUNNER_TEMP/dmg"
+          P="/Applications/Peach Browser.app"
+          "$P/Contents/Resources/peach/node" peach/desktop/test-package.js "$P/Contents/MacOS/Peach Browser" "$P/Contents/Resources/peach" shots
+      - name: Still signed after use, and what macOS says about a download
+        if: always()
+        run: |
+          codesign --verify --deep --strict "/Applications/Peach Browser.app"
+          spctl --assess --type execute --verbose "/Applications/Peach Browser.app" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-macos-${{ matrix.arch }}
+          path: shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: peach-macos-${{ matrix.arch }}
+          path: dist
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: Put the files in the public repo
+    needs: [layer, windows-x64, macos, linux-deb]
+    if: ${{ !cancelled() && inputs.publish != 'nothing' && needs.windows-x64.result == 'success' && needs.macos.result == 'success' && needs.linux-deb.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: NVYLO-com/peach-browser
+      V: ${{ needs.layer.outputs.version }}
+      HOW: ${{ inputs.publish }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: peach-* # not the screenshots
+          path: files
+          merge-multiple: true
+      - name: Publish
+        run: |
+          set -euo pipefail
+          cd files; ls -l
+          for f in "Peach-Setup-$V-x64.exe" "Peach-$V-windows-x64.zip" "Peach-$V-macos-arm64.dmg" "Peach-$V-macos-x64.dmg"; do [ -s "$f" ]; done
+          sha256sum * > "Peach-$V-windows-mac-SHA256SUMS.txt"; cat *SHA256SUMS.txt
+          if [ "$HOW" = release ]; then T=v$V; set -- --title "Peach $V"; N="Peach $V."
+          else T=v$V-test; set -- --title "Peach $V for Windows and Mac (test version)" --prerelease
+            N="A test version for Windows and Mac. Windows and macOS warn about it, because it is not signed with a paid certificate."; fi
+          gh release view "$T" -R $R > /dev/null 2>&1 || gh release create "$T" -R $R "$@" --notes "$N"
+          gh release upload "$T" * -R $R --clobber
+          echo "Published: https://github.com/$R/releases/tag/$T" >> "$GITHUB_STEP_SUMMARY"
