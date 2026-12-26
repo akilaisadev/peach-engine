@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Peach Block</title>
+<link rel="stylesheet" href="peach-popup.css">
+<header><img src="img/ublock.svg" alt=""><b>Peach Block</b><button id="options" aria-label="Options" title="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M15 6v4M4 16h3M11 16h9M9 14v4"/></svg></button></header>
+<main>
+  <p id="site"></p>
+  <button id="switch" role="switch" aria-checked="true" aria-label="Block on this site" disabled></button>
+  <p id="state" role="status"></p>
+</main>
+<dl><div><dt>This page</dt><dd id="count">0</dd></div><div><dt>Today</dt><dd id="today">0</dd></div></dl>
+<nav><button id="hide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M9.900 5.300A9 9 0 0 1 21 12a13 13 0 0 1-2.300 3.200M6.300 7.100A13 13 0 0 0 3 12c1.700 3.700 5 6 9 6 1.200 0 2.400-.2 3.500-.6"/></svg>Hide something on this page</button></nav>
+<script src="peach-popup.js" type="module"></script>
+</html>

@@ -1,0 +1,26 @@
+/* Peach: the options page in the look of Peach's own Settings */
+@font-face{font-family:Geist;src:url(geist.woff2);font-weight:100 900}
+:root{--font-family:Geist,"Noto Sans",system-ui,sans-serif;--page:light-dark(#fdfaf8,#1b1716);--card:light-dark(#fff,#262120);--line:light-dark(#0000000f,#ffffff12);--lit:light-dark(#c2410c,#ff8a63)}
+:root,body,header{background:var(--page)}
+body{color:light-dark(#2a2320,#f2ece9);font-family:var(--font-family);line-height:1.5}
+body>*{width:min(820px,calc(100% - 48px))}
+header{padding-top:20px}
+#dashboard-nav{align-items:center;gap:4px;border:0;margin-bottom:12px}
+#dashboard-nav .logo{margin-right:12px}#dashboard-nav .logo img{width:30px;height:30px;display:block}
+#dashboard-nav .tabButton,body[data-pane] #dashboard-nav .tabButton{height:40px;min-height:0;padding:0 18px;border:0;border-radius:999px;font-weight:500}
+#dashboard-nav .tabButton:hover{background:var(--line)}
+#dashboard-nav .tabButton:focus-visible{outline:2px solid var(--lit);outline-offset:2px}
+body[data-pane=settings] #dashboard-nav [data-pane=settings],body[data-pane=rulesets] #dashboard-nav [data-pane=rulesets],body[data-pane=filters] #dashboard-nav [data-pane=filters],body[data-pane=develop] #dashboard-nav [data-pane=develop],body[data-pane=about] #dashboard-nav [data-pane=about]{border:0!important;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);color:inherit}
+section h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+section[data-pane=settings]>div{margin-bottom:16px;padding:6px 24px 20px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+#defaultFilteringMode{gap:12px}#defaultFilteringMode>div{height:auto}
+.filteringModeCard,.filteringModeCard:hover{padding:8px;border:0;border-radius:18px;background:var(--line);cursor:pointer}
+#defaultFilteringMode .filteringModeCard:has(.radio>[type=radio]:checked){background:color-mix(in srgb,var(--lit) 12%,transparent);box-shadow:inset 0 0 0 2px var(--lit)}
+.filteringModeCard:has(:focus-visible){outline:2px solid var(--lit);outline-offset:3px}
+.filteringModeCard>div:first-child{font-weight:600}
+.filteringModeCard>div:nth-of-type(2){display:none}
+.filteringModeCard>div:nth-of-type(3){border:0;padding-top:0}
+section[data-pane=rulesets] .listEntry[data-role=rootnode]{margin-bottom:12px;padding:12px 18px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+button:not(.tabButton),input[type=search],select{border-radius:12px}
+input[type=search]{min-height:42px;padding:0 14px}
+@media (max-width:640px){#defaultFilteringMode{grid:auto-flow/1fr}body>*{width:calc(100% - 24px)}}
