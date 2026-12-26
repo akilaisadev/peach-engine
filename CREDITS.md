@@ -6,7 +6,7 @@ Peach Browser is built on:
 - **ungoogled-chromium** and **ungoogled-chromium-portablelinux** — the ungoogled-software contributors,
   BSD-3-Clause (`LICENSE.ungoogled-chromium`, `LICENSE.portablelinux`).
 - **BrowserOS** (https://github.com/browseros-ai/BrowserOS) — inspiration for the agent's home screen; the
-  Peach icons and branding files were prepared in a BrowserOS-based project. Source: https://github.com/akilaisadev/peach-engine.
+  Peach icons and branding files were prepared in a BrowserOS-based project. Source: https://github.com/NVYLO-com/peach-browser.
 
 BrowserOS and BrowserClaw are names of their owners. Peach Browser is not affiliated with or endorsed by them.
 
