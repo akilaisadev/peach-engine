@@ -1,0 +1,10 @@
+COMPANY_FULLNAME=Peach Browser
+COMPANY_SHORTNAME=Peach Browser
+PRODUCT_FULLNAME=Peach Browser
+PRODUCT_SHORTNAME=Peach Browser
+PRODUCT_INSTALLER_FULLNAME=Peach Browser Installer
+PRODUCT_INSTALLER_SHORTNAME=Peach Browser Installer
+COPYRIGHT=Copyright @LASTCHANGE_YEAR@ Peach Browser and The Chromium Authors.
+MAC_BUNDLE_ID=com.akyyra.peach
+MAC_CREATOR_CODE=Cr24
+MAC_TEAM_ID=

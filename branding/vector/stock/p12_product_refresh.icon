@@ -1,0 +1,15 @@
+// Peach mark in colour. Replaces the Chromium product icon.
+CANVAS_DIMENSIONS, 24,
+PATH_COLOR_ARGB, 0xFF, 0xF5, 0x80, 0x57,
+MOVE_TO, 12, 7,
+CUBIC_TO, 9.5f, 4.8f, 3, 6, 3, 13,
+CUBIC_TO, 3, 18.5f, 7.5f, 22, 12, 22,
+CUBIC_TO, 16.5f, 22, 21, 18.5f, 21, 13,
+CUBIC_TO, 21, 6, 14.5f, 4.8f, 12, 7,
+CLOSE,
+NEW_PATH,
+PATH_COLOR_ARGB, 0xFF, 0x5F, 0xA5, 0x5F,
+MOVE_TO, 12.3f, 6,
+CUBIC_TO, 12.3f, 3, 14.8f, 1.5f, 18, 1.8f,
+CUBIC_TO, 17.8f, 4.8f, 15.5f, 6.4f, 12.3f, 6,
+CLOSE
