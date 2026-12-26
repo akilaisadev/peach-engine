@@ -9,7 +9,8 @@ Downloads of Peach, a Chromium browser with a built-in ad blocker and an agent t
 | Linux (Ubuntu, Debian, Mint) | `.deb` |
 | Linux (others) | `.AppImage`, updates itself |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.akyyra.carbon) |
-| Windows, Mac | not ready yet |
+| Windows 10 and 11 | [test version](../../releases/tag/v1.1.0-test) |
+| macOS 13 or later | [test version](../../releases/tag/v1.1.0-test) |
 
 ## What is in this repository
 
