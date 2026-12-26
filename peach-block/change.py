@@ -96,7 +96,7 @@ open(at('dashboard.html'), 'w', encoding='utf-8').write(page)
 open(at('licences.html'), 'w', encoding='utf-8').write(f'''<!doctype html><html lang="en"><meta charset="utf-8"><title>Licences</title><meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="css/default.css"><link rel="stylesheet" href="licences.css"><body><h1>Licences and source</h1>
 <p>Peach Block is a changed version of <a href="https://github.com/uBlockOrigin/uBOL-home">uBlock Origin Lite</a>. {NOTICE}</p>
-<p>It is free software: you may use, share and change it under the <a href="LICENSE.txt">GNU General Public License, version 3</a>. It comes without any warranty. <a href="https://github.com/akilaisadev/peach-engine">Source code, with the changes</a></p>
+<p>It is free software: you may use, share and change it under the <a href="LICENSE.txt">GNU General Public License, version 3</a>. It comes without any warranty. <a href="https://github.com/NVYLO-com/peach-browser">Source code, with the changes</a></p>
 <p>One more list: <a href="https://github.com/hagezi/dns-blocklists">HaGeZi Light</a>, GPL-3.0.</p>
 {credits}</body></html>''')
 with open(at('licences.css'), 'w', encoding='utf-8') as f: f.write('@font-face{font-family:Geist;src:url(geist.woff2)}body{color-scheme:light dark;background:light-dark(#fff,#1c1816);color:light-dark(#1c1816,#f4efec);font:16px/1.6 Geist,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:48px 24px}h1{font-size:32px;font-weight:600;margin:0 0 16px}p,.li{margin:8px 0}.liul{margin-left:24px}a{color:light-dark(#b3401f,#ff9b7a)}')
